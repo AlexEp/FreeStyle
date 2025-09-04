@@ -1,0 +1,175 @@
+{
+  "name": "Handle Deletions from Google to Outlook",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "unit": "hours",
+              "number": 1
+            }
+          ]
+        }
+      },
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        50,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "calendarId": "primary",
+        "operation": "getEvents",
+        "timeMin": "={{ $now.minus(30, 'days').toISO() }}",
+        "timeMax": "={{ $now.toISO() }}",
+        "limit": 1000
+      },
+      "name": "GetAllGoogleEvents",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1,
+      "position": [
+        300,
+        200
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIALS_ID",
+          "name": "Your Google Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": "primary",
+        "operation": "get",
+        "start": "={{ $now.minus(30, 'days').toISO() }}",
+        "end": "={{ $now.toISO() }}",
+        "limit": 1000
+      },
+      "name": "GetSyncedOutlookEvents",
+      "type": "n8n-nodes-base.microsoftOutlookCalendar",
+      "typeVersion": 1,
+      "position": [
+        300,
+        400
+      ],
+      "credentials": {
+        "microsoftOutlookCalendarOAuth2Api": {
+          "id": "YOUR_OUTLOOK_CREDENTIALS_ID",
+          "name": "Your Outlook Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "code": "const regex = /Google Event ID: (.*)/;\nconst match = $json.body.content.match(regex);\nif (match) {\n  $json.googleId = match[1];\n}\nreturn $json;"
+      },
+      "name": "extractGoogleId",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        550,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "diff",
+        "property1": "={{ $json.id }}",
+        "property2": "={{ $json.googleId }}"
+      },
+      "name": "FindDeletedEvents",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 1,
+      "position": [
+        800,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": "primary",
+        "eventId": "={{ $json.id }}",
+        "operation": "delete"
+      },
+      "name": "DeleteOutlookEvent",
+      "type": "n8n-nodes-base.microsoftOutlookCalendar",
+      "typeVersion": 1,
+      "position": [
+        1050,
+        300
+      ],
+      "credentials": {
+        "microsoftOutlookCalendarOAuth2Api": {
+          "id": "YOUR_OUTLOOK_CREDENTIALS_ID",
+          "name": "Your Outlook Credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "GetAllGoogleEvents",
+            "type": "main"
+          },
+          {
+            "node": "GetSyncedOutlookEvents",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "GetAllGoogleEvents": {
+      "main": [
+        [
+          {
+            "node": "FindDeletedEvents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetSyncedOutlookEvents": {
+      "main": [
+        [
+          {
+            "node": "extractGoogleId",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "extractGoogleId": {
+      "main": [
+        [
+          {
+            "node": "FindDeletedEvents",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "FindDeletedEvents": {
+      "main": [
+        [
+          {
+            "node": "DeleteOutlookEvent",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "id": "4"
+}

@@ -1,0 +1,93 @@
+{
+  "name": "Sync Outlook to Google Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "unit": "minutes",
+              "number": 5
+            }
+          ]
+        }
+      },
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": "primary",
+        "operation": "get",
+        "start": "={{ $now.minus(5, 'minutes').toISO() }}",
+        "end": "={{ $now.toISO() }}",
+        "limit": 10
+      },
+      "name": "Microsoft Outlook Calendar",
+      "type": "n8n-nodes-base.microsoftOutlookCalendar",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ],
+      "credentials": {
+        "microsoftOutlookCalendarOAuth2Api": {
+          "id": "YOUR_OUTLOOK_CREDENTIALS_ID",
+          "name": "Your Outlook Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": "primary",
+        "title": "={{ $json.subject }}",
+        "start": "={{ $json.start.dateTime }}",
+        "end": "={{ $json.end.dateTime }}",
+        "description": "={{ $json.bodyPreview }}\\n\\nSynced from Outlook. Outlook Event ID: {{ $json.id }}"
+      },
+      "name": "Google Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1,
+      "position": [
+        750,
+        300
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIALS_ID",
+          "name": "Your Google Credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Microsoft Outlook Calendar",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Microsoft Outlook Calendar": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "id": "1"
+}

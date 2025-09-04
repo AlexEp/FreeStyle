@@ -1,0 +1,100 @@
+{
+  "name": "Sync Google to Outlook Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "unit": "minutes",
+              "number": 5
+            }
+          ]
+        }
+      },
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "calendarId": "primary",
+        "operation": "getEvents",
+        "timeMin": "={{ $now.minus(5, 'minutes').toISO() }}",
+        "timeMax": "={{ $now.toISO() }}",
+        "limit": 10
+      },
+      "name": "Google Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIALS_ID",
+          "name": "Your Google Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": "primary",
+        "subject": "={{ $json.summary }}",
+        "start": {
+            "dateTime": "={{ $json.start.dateTime }}"
+        },
+        "end": {
+            "dateTime": "={{ $json.end.dateTime }}"
+        },
+        "body": {
+            "contentType": "HTML",
+            "content": "={{ $json.description }}\\n\\nSynced from Google. Google Event ID: {{ $json.id }}"
+        }
+      },
+      "name": "Microsoft Outlook Calendar",
+      "type": "n8n-nodes-base.microsoftOutlookCalendar",
+      "typeVersion": 1,
+      "position": [
+        750,
+        300
+      ],
+      "credentials": {
+        "microsoftOutlookCalendarOAuth2Api": {
+          "id": "YOUR_OUTLOOK_CREDENTIALS_ID",
+          "name": "Your Outlook Credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Google Calendar": {
+      "main": [
+        [
+          {
+            "node": "Microsoft Outlook Calendar",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "id": "2"
+}
